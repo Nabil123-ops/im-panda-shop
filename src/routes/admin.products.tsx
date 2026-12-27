@@ -13,6 +13,8 @@ export const Route = createFileRoute("/admin/products")({
   component: Products,
 });
 function Products() {
+  const [term, setTerm] = useState("");
+  const [visibility, setVisibility] = useState("all");
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const page = pageNumber(search.page);
@@ -22,6 +24,12 @@ function Products() {
     queryFn: () => read({ data: { page } }),
     retry: false,
   });
+  const visible =
+    query.data?.products.filter(
+      (p) =>
+        (visibility === "all" || visibility === p.status) &&
+        p.name.toLowerCase().includes(term.trim().toLowerCase()),
+    ) ?? [];
   const [editor, setEditor] = useState<{
       product: (Product & { image_src: string }) | null;
     } | null>(null),
@@ -30,9 +38,9 @@ function Products() {
     <>
       <div className="admin-title">
         <div>
-          <span className="eyebrow text-primary">THE THINGS YOU MAKE</span>
-          <h1>Your products.</h1>
-          <p>From a first idea to a piece on the storefront.</p>
+          <span className="eyebrow text-primary">CATALOG</span>
+          <h1>Products</h1>
+          <p>Manage prices, featured pieces and visibility.</p>
         </div>
         <button className="primary-button" onClick={() => setEditor({ product: null })}>
           <Plus size={16} />
@@ -55,6 +63,24 @@ function Products() {
               <h2 className="!mb-0">The catalog</h2>
               <span className="text-xs text-muted-foreground">{query.data.count} products</span>
             </div>
+            <div className="page-filter">
+              <input
+                aria-label="Find products on this page"
+                placeholder="Search this page"
+                value={term}
+                onChange={(e) => setTerm(e.target.value)}
+              />
+              <select
+                aria-label="Filter visibility"
+                value={visibility}
+                onChange={(e) => setVisibility(e.target.value)}
+              >
+                <option value="all">All statuses</option>
+                <option value="draft">Drafts</option>
+                <option value="published">Published</option>
+              </select>
+            </div>
+            {!visible.length && <p>No matches on this page.</p>}
             <table className="admin-table">
               <thead>
                 <tr>
@@ -66,7 +92,7 @@ function Products() {
                 </tr>
               </thead>
               <tbody>
-                {query.data.products.map((p) => (
+                {visible.map((p) => (
                   <tr key={p.id}>
                     <td>
                       <div className="product-cell">

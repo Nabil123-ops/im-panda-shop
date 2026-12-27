@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 async function handle(request: Request) {
+  const { edgeStore } = await import("@/lib/edge.server");
+  if (edgeStore(request)) {
+    return new URL(request.url).pathname === "/api/auth/get-session" && request.method === "GET"
+      ? Response.json(null, { headers: { "Cache-Control": "private, no-store" } })
+      : new Response(null, { status: 404 });
+  }
   if (
     request.method === "GET" &&
     new URL(request.url).pathname === "/api/auth/get-session" &&

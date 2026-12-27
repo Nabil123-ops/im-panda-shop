@@ -1,3 +1,4 @@
+import { StudioForm, StudioSecurity, signOut, useStudio } from "./studio-login";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -15,16 +16,44 @@ export function AdminGate({
   children: ReactNode;
   errorDescription?: string;
 }) {
-  const { data: session, isPending } = lovable.auth.useSession();
+  const provider = lovable.auth.useSession();
+  const studio = useStudio();
+  const account = studio.data;
+  const local = account?.mode === "studio";
+  const session = local
+    ? account.email
+      ? { user: { name: null, email: account.email, id: account.email } }
+      : null
+    : provider.data;
+  const isPending = studio.isPending || (!local && provider.isPending);
   const router = useRouter();
   const [error, setError] = useState("");
   const read = useServerFn(readAdmin);
   const access = useQuery({
     queryKey: ["admin", "access", session?.user.id],
     queryFn: () => read({ data: {} }),
-    enabled: !!session,
+    enabled: !!session && !!account,
     retry: false,
   });
+  const logout = (
+    <button
+      className="text-left flex gap-2 items-center"
+      onClick={() => void signOut().catch(() => setError("Could not sign out. Try again."))}
+    >
+      <LogOut size={14} />
+      Sign out
+    </button>
+  );
+  if (studio.isError)
+    return (
+      <div className="empty-state">
+        <Brand />
+        <h2>Studio unavailable</h2>
+        <button className="primary-button" onClick={() => void studio.refetch()}>
+          Try again
+        </button>
+      </div>
+    );
   if (isPending) return <div className="loading-box">Opening your studio…</div>;
   if (!session)
     return (
@@ -44,18 +73,22 @@ export function AdminGate({
             Manage products, organize categories and publish new pieces. Only the owner and invited
             administrators can sign in.
           </p>
-          <SignInButton
-            client={lovable.auth}
-            callbackURL="/admin"
-            errorCallbackURL="/admin"
-            locale="en"
-            onSignedIn={() => void router.invalidate()}
-            onError={(e) => setError(e.message)}
-          >
-            <button className="primary-button">
-              Sign in to your studio <ArrowUpRight size={16} />
-            </button>
-          </SignInButton>
+          {local ? (
+            <StudioForm account={account} />
+          ) : (
+            <SignInButton
+              client={lovable.auth}
+              callbackURL="/admin"
+              errorCallbackURL="/admin"
+              locale="en"
+              onSignedIn={() => void router.invalidate()}
+              onError={(e) => setError(e.message)}
+            >
+              <button className="primary-button">
+                Sign in to your studio <ArrowUpRight size={16} />
+              </button>
+            </SignInButton>
+          )}
           {(error || errorDescription) && (
             <p role="alert" className="form-error">
               Sign-in did not complete. {error || errorDescription}
@@ -84,9 +117,13 @@ export function AdminGate({
         <Link to="/" className="primary-button">
           Return to the storefront
         </Link>
-        <SignOutButton client={lovable.auth} callbackURL="/" onError={(e) => setError(e.message)}>
-          <button className="text-link mt-6">Sign out</button>
-        </SignOutButton>
+        {local ? (
+          logout
+        ) : (
+          <SignOutButton client={lovable.auth} callbackURL="/" onError={(e) => setError(e.message)}>
+            <button className="text-link mt-6">Sign out</button>
+          </SignOutButton>
+        )}
         {error && <p className="form-error">{error}</p>}
       </div>
     );
@@ -113,24 +150,33 @@ export function AdminGate({
           <Link to="/">
             View storefront <ArrowUpRight size={13} className="inline" />
           </Link>
-          <ManageAccountButton
-            client={lovable.auth}
-            locale="en"
-            onError={(e) => setError(e.message)}
-          >
-            <button className="text-left">Manage account</button>
-          </ManageAccountButton>
-          <SignOutButton
-            client={lovable.auth}
-            callbackURL="/"
-            onSignedOut={() => void router.invalidate()}
-            onError={(e) => setError(e.message)}
-          >
-            <button className="text-left flex gap-2 items-center">
-              <LogOut size={14} />
-              Sign out
-            </button>
-          </SignOutButton>
+          {local ? (
+            <>
+              <StudioSecurity account={account} />
+              {logout}
+            </>
+          ) : (
+            <>
+              <ManageAccountButton
+                client={lovable.auth}
+                locale="en"
+                onError={(e) => setError(e.message)}
+              >
+                <button className="text-left">Manage account</button>
+              </ManageAccountButton>
+              <SignOutButton
+                client={lovable.auth}
+                callbackURL="/"
+                onSignedOut={() => void router.invalidate()}
+                onError={(e) => setError(e.message)}
+              >
+                <button className="text-left flex gap-2 items-center">
+                  <LogOut size={14} />
+                  Sign out
+                </button>
+              </SignOutButton>
+            </>
+          )}
           {error && (
             <p role="alert" className="form-error">
               {error}
@@ -152,6 +198,13 @@ export function AdminGate({
             </span>
           </div>
         </header>
+        {local && !account.images && (
+          <aside className="storage-note">
+            <span />
+            Image uploads are pending R2 activation. You can create categories and save product
+            drafts.
+          </aside>
+        )}
         {children}
       </main>
     </div>

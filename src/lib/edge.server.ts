@@ -17,7 +17,7 @@ interface Statement {
 }
 export interface EdgeStore {
   DB: { prepare(sql: string): Statement };
-  IMAGES: {
+  IMAGES?: {
     head(key: string): Promise<unknown>;
     put(
       key: string,
@@ -36,20 +36,14 @@ export function edgeStore(request: Request): EdgeStore | null {
       ?.env ?? (globalThis as typeof globalThis & { __env__?: Bindings }).__env__;
   const backend = env?.STORE_BACKEND ?? process.env["STORE_BACKEND"];
   if (!backend || backend === "supabase") return null;
+  if (backend === "d1-catalog" && env?.DB) return { DB: env.DB };
   if (backend !== "d1" || !env?.DB || !env.IMAGES)
     throw new Error("Invalid store configuration. Check STORE_BACKEND, DB and IMAGES.");
   return { DB: env.DB, IMAGES: env.IMAGES };
 }
 export async function isOwner(store: EdgeStore, request: Request) {
-  if (!request.headers.get("cookie")) return false;
-  const { lovable } = await import("@/integrations/lovable.server");
-  const session = await lovable.auth.getSession({ request });
-  return (
-    !!session &&
-    !!(await store.DB.prepare("SELECT 1 FROM user_roles WHERE user_id=? AND role='admin'")
-      .bind(session.user.id)
-      .first())
-  );
+  const { studioSession } = await import("./studio.server");
+  return !!(await studioSession(store, request));
 }
 
 type Filters = {
@@ -143,7 +137,7 @@ async function write(
   return { id: key };
 }
 export async function putProduct(store: EdgeStore, p: z.infer<typeof productSchema>) {
-  if (p.image_url && !(await store.IMAGES.head(p.image_url)))
+  if (p.image_url && !(await store.IMAGES?.head(p.image_url)))
     throw new Error("Upload the image before saving this product.");
   return write(store, "products", p.id, {
     name: p.name,
@@ -172,7 +166,7 @@ export async function imageResponse(request: Request, store: EdgeStore | null) {
     new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   const key = new URL(request.url).pathname.slice("/api/images/".length);
   if (
-    !store ||
+    !store?.IMAGES ||
     !["GET", "HEAD"].includes(request.method) ||
     !/^([a-f0-9-]+)\.(jpe?g|png|webp)$/.test(key)
   )

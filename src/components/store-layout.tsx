@@ -1,8 +1,6 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useState, useEffect, type ReactNode } from "react";
 import { ArrowUpRight, Search, UserRound, Menu, X } from "lucide-react";
-import { SignInButton, SignOutButton, ManageAccountButton } from "@lovable.dev/lovable-auth-js";
-import { lovable } from "@/integrations/lovable-client";
 import { SavedDialog } from "./saved";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 export function Brand() {
@@ -16,10 +14,7 @@ export function Brand() {
 export function StoreLayout({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState(false),
     [search, setSearch] = useState(false),
-    [account, setAccount] = useState(false),
-    [q, setQ] = useState(""),
-    [error, setError] = useState("");
-  const { data: session } = lovable.auth.useSession();
+    [q, setQ] = useState("");
   const router = useRouter();
   const activeKind = useRouterState({ select: (s) => s.location.search.kind });
   const [ready, setReady] = useState(false);
@@ -62,13 +57,9 @@ export function StoreLayout({ children }: { children: ReactNode }) {
               <Search />
             </button>
             <SavedDialog />
-            <button
-              className="icon-button"
-              aria-label="Open account"
-              onClick={() => setAccount(true)}
-            >
+            <Link className="icon-button" to="/admin" preload={false} aria-label="Studio sign-in">
               <UserRound />
-            </button>
+            </Link>
             <button
               className="icon-button menu-button"
               aria-label={menu ? "Close menu" : "Open menu"}
@@ -165,61 +156,6 @@ export function StoreLayout({ children }: { children: ReactNode }) {
               <span className="sr-only">Search</span>
             </button>
           </form>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={account} onOpenChange={setAccount}>
-        <DialogContent>
-          <DialogTitle className="font-serif text-3xl font-normal">Your studio account</DialogTitle>
-          <DialogDescription>
-            {session
-              ? (session.user.name ?? session.user.email ?? "Signed in")
-              : "Store administration is reserved for the owner and invited staff."}
-          </DialogDescription>
-          {session ? (
-            <div className="flex flex-col items-start gap-4">
-              <Link
-                to="/admin"
-                preload={false}
-                className="primary-button"
-                onClick={() => setAccount(false)}
-              >
-                Open administration <ArrowUpRight size={15} />
-              </Link>
-              <ManageAccountButton
-                client={lovable.auth}
-                locale="en"
-                onError={(e) => setError(e.message)}
-              >
-                <button className="text-link">Manage account</button>
-              </ManageAccountButton>
-              <SignOutButton
-                client={lovable.auth}
-                callbackURL="/"
-                onSignedOut={() => void router.invalidate()}
-                onError={(e) => setError(e.message)}
-              >
-                <button className="text-link">Sign out</button>
-              </SignOutButton>
-            </div>
-          ) : (
-            <SignInButton
-              client={lovable.auth}
-              callbackURL="/admin"
-              errorCallbackURL="/admin"
-              locale="en"
-              onSignedIn={() => void router.invalidate()}
-              onError={(e) => setError(e.message)}
-            >
-              <button className="primary-button">
-                Sign in <ArrowUpRight size={16} />
-              </button>
-            </SignInButton>
-          )}
-          {error && (
-            <p role="alert" className="form-error">
-              {error}
-            </p>
-          )}
         </DialogContent>
       </Dialog>
     </>

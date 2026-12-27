@@ -144,6 +144,7 @@ export const uploadImage = createServerFn({ method: "POST" })
     const { readImage } = await import("./edge.server");
     const { path, bytes, preview } = await readImage(file);
     if (storage.edge) {
+      if (!storage.edge.IMAGES) throw new Error("Image uploads require the private R2 bucket.");
       await storage.edge.IMAGES.put(path, bytes, { httpMetadata: { contentType: file.type } });
       return { path, preview };
     }

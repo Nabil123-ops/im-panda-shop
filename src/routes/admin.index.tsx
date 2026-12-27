@@ -1,9 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowUpRight, Shirt, Check, ArrowRight } from "lucide-react";
+import {
+  ArrowUpRight,
+  Shirt,
+  Check,
+  ArrowRight,
+  Package,
+  Eye,
+  FilePenLine,
+  Shapes,
+} from "lucide-react";
 import { readAdmin } from "@/lib/catalog.functions";
-import { meta } from "@/lib/catalog";
+import { money, meta } from "@/lib/catalog";
 
 export const Route = createFileRoute("/admin/")({
   head: () => meta("Studio overview", "Manage your collection and your creative studio."),
@@ -47,29 +56,53 @@ function Overview() {
               ["Published pieces", d?.published],
               ["Drafts", d?.drafts],
               ["Categories", d?.categoryCount],
-            ].map(([label, value]) => (
+            ].map(([label, value], i) => (
               <div className="stat-card" key={label}>
-                <p>{label}</p>
+                <p>
+                  {
+                    [
+                      <Package key="box" />,
+                      <Eye key="eye" />,
+                      <FilePenLine key="draft" />,
+                      <Shapes key="category" />,
+                    ][i]
+                  }
+                  {label}
+                </p>
                 <strong>{value ?? 0}</strong>
               </div>
             ))}
           </div>
           <div className="admin-welcome">
             <div>
-              <span className="eyebrow">BUILD A COLLECTION THAT FEELS LIKE YOU</span>
-              <h2>Your next good thing starts here.</h2>
-              <p>
-                Add clothing, objects, or mockups. Curate your categories, upload your images, and
-                publish each piece when it’s ready.
-              </p>
+              <span className="eyebrow">PANDA STUDIO</span>
+              <h2>Your collection</h2>
+              <p>Organize the shop, prepare a draft or publish your latest design.</p>
               <Link to="/admin/products" className="text-link mt-5 border-inverse">
                 Manage products <ArrowUpRight size={14} />
+              </Link>
+              <Link to="/admin/categories" className="text-link ml-5">
+                Categories <ArrowUpRight size={14} />
               </Link>
             </div>
             <img src="/art/panda.webp" alt="Your studio collection inspiration" />
           </div>
+          {d?.products.length ? (
+            <section className="admin-panel">
+              <h2>Latest products</h2>
+              {d.products.slice(0, 5).map((p) => (
+                <Link key={p.id} to="/admin/products" className="latest-product">
+                  <img src={p.image_src || "/art/mark.svg"} alt="" />
+                  <strong>{p.name}</strong>
+                  <span>{money(p.price_cents)}</span>
+                  <span className={"status-badge " + p.status}>{p.status}</span>
+                  <ArrowUpRight size={16} />
+                </Link>
+              ))}
+            </section>
+          ) : null}
           <div className="admin-panel">
-            <h2>Your collection checklist</h2>
+            <h2>Collection checklist</h2>
             <div className="grid gap-5 text-xs">
               {[
                 {
@@ -107,14 +140,6 @@ function Overview() {
                 </Link>
               ))}
             </div>
-          </div>
-          <div className="admin-panel">
-            <h2>Ready when you are.</h2>
-            <p>
-              Your products and categories are saved securely. Drafts stay private until you publish
-              them. Add an HTTPS checkout link to a product to enable its “Buy now” button; shipping
-              and digital delivery are handled by your checkout provider.
-            </p>
           </div>
         </>
       )}

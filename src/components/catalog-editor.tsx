@@ -1,3 +1,4 @@
+import { useStudio } from "./studio-login";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -14,7 +15,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 
 import { uploadImage, saveProduct, saveCategory, deleteCatalogItem } from "@/lib/catalog.functions";
-import { productSchema, categorySchema, type Product, type Category } from "@/lib/catalog";
+import { money, productSchema, categorySchema, type Product, type Category } from "@/lib/catalog";
 type VisibleProduct = Product & { image_src: string };
 export function ProductEditor({
   product,
@@ -37,6 +38,7 @@ export function ProductEditor({
     [preview, setPreview] = useState(product?.image_src ?? ""),
     [uploading, setUploading] = useState(false),
     [error, setError] = useState("");
+  const canUpload = useStudio().data?.images !== false;
   const save = useServerFn(saveProduct);
   const sendImage = useServerFn(uploadImage);
   const client = useQueryClient();
@@ -101,157 +103,178 @@ export function ProductEditor({
         if (!open && !mutation.isPending && !uploading) onClose();
       }}
     >
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-sm">
+      <DialogContent className="editor-sheet">
         <DialogTitle className="font-serif text-3xl font-normal">
           {product ? "Edit product" : "Add product"}
         </DialogTitle>
         <DialogDescription>
-          Clothing, objects, or mockups. Make every detail yours.
+          Preview your product as you edit. Only published pieces appear in the shop.
         </DialogDescription>
-        <form className="admin-form" onSubmit={submit}>
-          <label className="full">
-            Product name
-            <input
-              required
-              maxLength={120}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Give your piece a name"
+        <div className="editor-grid">
+          <aside className="piece-preview">
+            <span className="eyebrow">Card preview</span>
+            <img
+              src={preview || "/art/mark.svg"}
+              alt={preview ? "Product preview" : ""}
+              className={preview ? "" : "placeholder"}
             />
-          </label>
-          <label className="full">
-            Description
-            <textarea
-              maxLength={10000}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Materials, sizes, file formats, and the details that matter…"
-            />
-          </label>
-          <label>
-            Price (USD)
-            <input
-              required
-              type="number"
-              min="0"
-              max="1000000"
-              step="0.01"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="0.00"
-            />
-          </label>
-          <label>
-            Product type
-            <Select value={kind} onValueChange={setKind}>
-              <SelectTrigger aria-label="Product type">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="clothing">Clothing</SelectItem>
-                <SelectItem value="objects">Objects</SelectItem>
-                <SelectItem value="mockups">Mockups</SelectItem>
-              </SelectContent>
-            </Select>
-          </label>
-          <label>
-            Category
-            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger aria-label="Product category">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Uncategorized</SelectItem>
-                {categories.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
-          <label>
-            Visibility
-            <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger aria-label="Product visibility">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="draft">Draft — private</SelectItem>
-                <SelectItem value="published">Published — on storefront</SelectItem>
-              </SelectContent>
-            </Select>
-          </label>
-          <label className="full">
-            Product image
-            <div className="upload-zone">
-              {preview ? (
-                <img src={preview} alt="Product image preview" />
-              ) : (
-                <Upload size={23} className="mx-auto text-muted-foreground" />
-              )}
+            <h3>{name || "Product name"}</h3>
+            <p>{categories.find((c) => c.id === category)?.name ?? kind}</p>
+            <strong>{money(Math.round((Number(price) || 0) * 100))}</strong>
+            <span className={"status-badge " + status}>{status}</span>
+          </aside>
+          <form className="admin-form" onSubmit={submit}>
+            <label className="full">
+              Product name
               <input
-                aria-label="Upload product image"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={uploading || mutation.isPending}
-                onChange={(e) => void upload(e.target.files?.[0])}
+                required
+                maxLength={120}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Give your piece a name"
+              />
+            </label>
+            <label className="full">
+              Description
+              <textarea
+                maxLength={10000}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Materials, sizes, file formats, and the details that matter…"
+              />
+            </label>
+            <label>
+              Price (USD)
+              <input
+                required
+                type="number"
+                min="0"
+                max="1000000"
+                step="0.01"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                placeholder="0.00"
+              />
+            </label>
+            <label>
+              Product type
+              <Select value={kind} onValueChange={setKind}>
+                <SelectTrigger aria-label="Product type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="clothing">Clothing</SelectItem>
+                  <SelectItem value="objects">Objects</SelectItem>
+                  <SelectItem value="mockups">Mockups</SelectItem>
+                </SelectContent>
+              </Select>
+            </label>
+            <label>
+              Category
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger aria-label="Product category">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Uncategorized</SelectItem>
+                  {categories.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            <label>
+              Visibility
+              <Select value={status} onValueChange={setStatus}>
+                <SelectTrigger aria-label="Product visibility">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="draft">Draft — private</SelectItem>
+                  <SelectItem disabled={!canUpload && !image} value="published">
+                    Published — on storefront
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </label>
+            <label className="full">
+              Product image
+              <div className="upload-zone">
+                {canUpload && <strong>{preview ? "Replace photo" : "Choose a photo"}</strong>}
+                {preview ? (
+                  <img src={preview} alt="Product image preview" />
+                ) : (
+                  <Upload size={23} className="mx-auto text-muted-foreground" />
+                )}
+                <input
+                  aria-label="Upload product image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={!canUpload || uploading || mutation.isPending}
+                  onChange={(e) => void upload(e.target.files?.[0])}
+                />
+                <span className="text-muted-foreground text-[10px]">
+                  {!canUpload
+                    ? "R2 is pending. Save your product as a draft for now."
+                    : uploading
+                      ? "Uploading your image…"
+                      : "JPG, PNG, or WebP. Up to 10 MB."}
+                </span>
+              </div>
+            </label>
+            <label className="full">
+              Checkout link (optional)
+              <input
+                type="url"
+                value={checkout}
+                onChange={(e) => setCheckout(e.target.value)}
+                placeholder="https://your-checkout-provider.com/…"
               />
               <span className="text-muted-foreground text-[10px]">
-                {uploading ? "Uploading your image…" : "JPG, PNG, or WebP. Up to 10 MB."}
+                Use a payment link from your provider. Sizes, shipping, licensing, and digital
+                delivery are managed there.
               </span>
+            </label>
+            <div className="full flex justify-between items-center border-y border-border py-4">
+              <div>
+                <p className="text-xs">Include in the homepage edit</p>
+                <p className="text-[10px] text-muted-foreground mt-1">
+                  Featured pieces appear when published.
+                </p>
+              </div>
+              <Switch
+                checked={featured}
+                onCheckedChange={setFeatured}
+                aria-label="Feature on homepage"
+              />
             </div>
-          </label>
-          <label className="full">
-            Checkout link (optional)
-            <input
-              type="url"
-              value={checkout}
-              onChange={(e) => setCheckout(e.target.value)}
-              placeholder="https://your-checkout-provider.com/…"
-            />
-            <span className="text-muted-foreground text-[10px]">
-              Use a payment link from your provider. Sizes, shipping, licensing, and digital
-              delivery are managed there.
-            </span>
-          </label>
-          <div className="full flex justify-between items-center border-y border-border py-4">
-            <div>
-              <p className="text-xs">Include in the homepage edit</p>
-              <p className="text-[10px] text-muted-foreground mt-1">
-                Featured pieces appear when published.
+            {error && (
+              <p role="alert" className="form-error full">
+                {error}
               </p>
+            )}
+            <div className="full flex justify-end gap-5">
+              <button
+                type="button"
+                className="text-link"
+                disabled={mutation.isPending || uploading}
+                onClick={onClose}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={mutation.isPending || uploading}
+              >
+                {mutation.isPending && <LoaderCircle size={15} className="animate-spin" />}
+                {mutation.isPending ? "Saving…" : "Save product"}
+              </button>
             </div>
-            <Switch
-              checked={featured}
-              onCheckedChange={setFeatured}
-              aria-label="Feature on homepage"
-            />
-          </div>
-          {error && (
-            <p role="alert" className="form-error full">
-              {error}
-            </p>
-          )}
-          <div className="full flex justify-end gap-5">
-            <button
-              type="button"
-              className="text-link"
-              disabled={mutation.isPending || uploading}
-              onClick={onClose}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="primary-button"
-              disabled={mutation.isPending || uploading}
-            >
-              {mutation.isPending && <LoaderCircle size={15} className="animate-spin" />}
-              {mutation.isPending ? "Saving…" : "Save product"}
-            </button>
-          </div>
-        </form>
+          </form>
+        </div>
       </DialogContent>
     </Dialog>
   );

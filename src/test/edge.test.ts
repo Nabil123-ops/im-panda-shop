@@ -15,11 +15,11 @@ import {
 } from "@/lib/edge.server";
 import { productSchema } from "@/lib/catalog";
 
-const getSession = vi.hoisted(() => vi.fn());
-vi.mock("@/integrations/lovable.server", () => ({ lovable: { auth: { getSession } } }));
+import { digest, studioRequest } from "@/lib/studio.server";
 function fixture() {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync("cloudflare/migrations/0001_catalog.sql", "utf8"));
+  db.exec(readFileSync("cloudflare/migrations/0002_studio.sql", "utf8"));
   const store: EdgeStore = {
     DB: {
       prepare(sql) {
@@ -74,20 +74,51 @@ describe("D1 and private images", () => {
     });
     expect(() => edgeStore(request)).toThrow(/configuration/);
   });
-  it("requires a verified session and an explicit admin role for private previews", async () => {
-    const store = fixture();
-    const request = new Request("https://shop.test/api/images/abc.webp", {
-      headers: { cookie: "test=1" },
+  it("supports a D1 catalog before R2 activation without allowing broken uploads", async () => {
+    const { DB } = fixture();
+    const request = Object.assign(new Request("https://shop.test"), {
+      runtime: { cloudflare: { env: { STORE_BACKEND: "d1-catalog", DB } } },
     });
-    getSession.mockResolvedValue(null);
-    expect(await isOwner(store, request)).toBe(false);
-    getSession.mockResolvedValue({ user: { id: "user" } });
-    expect((await imageResponse(request, store)).status).toBe(404);
+    const store = edgeStore(request)!;
+    expect((await list(store, {})).count).toBe(0);
+    await expect(putProduct(store, { ...item, status: "published" })).rejects.toThrow(/image/);
+    expect(
+      (await imageResponse(new Request("https://shop.test/api/images/abc.webp"), store)).status,
+    ).toBe(404);
+  });
+  it("checks the owner role and revokes private image sessions after password changes", async () => {
+    const store = fixture(),
+      email = "test@example.com",
+      proof = "b".repeat(64);
+    await store.DB.prepare(
+      "INSERT INTO studio_accounts(id,email,salt,verifier) VALUES ('user',?,'test',?)",
+    )
+      .bind(email, await digest(proof))
+      .run();
+    const post = (op: string, cookie = "", origin = "https://shop.test") =>
+      studioRequest(
+        store,
+        new Request("https://shop.test/api/studio", {
+          method: "POST",
+          headers: { Origin: origin, "Content-Type": "application/json", cookie },
+          body: JSON.stringify({ op, email, proof, salt: "c".repeat(32), next: "d".repeat(64) }),
+        }),
+      );
+    expect((await post("login")).status).toBe(401);
     await store.DB.prepare(
       "INSERT INTO user_roles (id,user_id,role) VALUES ('r','user','admin')",
     ).run();
+    expect((await post("login", "", "https://other.test")).status).toBe(403);
+    const response = await post("login");
+    expect(response.status).toBe(200);
+    const cookie = response.headers.get("set-cookie")!.split(";")[0]!;
+    const request = new Request("https://shop.test/api/images/abc.webp", { headers: { cookie } });
     expect(await isOwner(store, request)).toBe(true);
     expect((await imageResponse(request, store)).status).toBe(200);
+    expect((await post("change", cookie)).status).toBe(200);
+    expect(await isOwner(store, request)).toBe(false);
+    expect((await post("login")).status).toBe(401);
+    expect((await imageResponse(request, store)).status).toBe(404);
   });
   it("withholds drafts, including direct image and product ID requests", async () => {
     const store = fixture();
@@ -96,7 +127,7 @@ describe("D1 and private images", () => {
     expect((await list(store, { id })).count).toBe(0);
     expect((await dashboard(store, {})).drafts).toBe(1);
     expect((await imageResponse(request, store)).status).toBe(404);
-    expect(store.IMAGES.get).not.toHaveBeenCalled();
+    expect(store.IMAGES?.get).not.toHaveBeenCalled();
     await putProduct(store, { ...item, id, status: "published" });
     expect((await list(store, { id })).products[0]).toMatchObject({
       featured: true,

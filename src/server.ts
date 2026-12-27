@@ -50,6 +50,11 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      if (new URL(request.url).pathname === "/api/studio") {
+        const { studioRequest } = await import("./lib/studio.server");
+        const { edgeStore } = await import("./lib/edge.server");
+        return await studioRequest(edgeStore(request), request);
+      }
       if (new URL(request.url).pathname.startsWith("/api/images/")) {
         const { imageResponse, edgeStore } = await import("./lib/edge.server");
         return await imageResponse(request, edgeStore(request));

@@ -1,10 +1,22 @@
+import { useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { SaveButton, ProductCard } from "@/components/saved";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, ChevronRight, Layers, Package, Maximize2, Share2 } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronRight,
+  Layers,
+  Package,
+  Maximize2,
+  Share2,
+  ChevronsUpDown,
+  ZoomIn,
+  ZoomOut,
+  ArrowRight,
+} from "lucide-react";
 import { toast } from "sonner";
 import { StoreLayout } from "@/components/store-layout";
 import { readCatalog } from "@/lib/catalog.functions";
@@ -50,6 +62,27 @@ export const Route = createFileRoute("/product/$id")({
     </StoreLayout>
   ),
 });
+function PhotoZoom({ src, name }: { src: string; name: string }) {
+  const [zoom, setZoom] = useState(false);
+  return (
+    <div className="zoom-stage">
+      <button
+        className={zoom ? "magnified" : ""}
+        aria-label={zoom ? "Zoom out" : "Zoom in"}
+        onClick={() => setZoom((v) => !v)}
+      >
+        <img src={src} alt={name} />
+      </button>
+      <button
+        aria-label="Toggle magnification"
+        className="glass icon-button"
+        onClick={() => setZoom((v) => !v)}
+      >
+        {zoom ? <ZoomOut /> : <ZoomIn />}
+      </button>
+    </div>
+  );
+}
 function ProductPage() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(options(id));
@@ -90,6 +123,7 @@ function ProductPage() {
           <Dialog>
             <DialogTrigger asChild>
               <button className="detail-art" aria-label="Enlarge product photo">
+                {p.featured && <b className="glass studio-pick">Studio pick</b>}
                 <img src={p.image_src} alt={p.name} fetchPriority="high" />
                 <span className="glass icon-button">
                   <Maximize2 />
@@ -98,7 +132,7 @@ function ProductPage() {
             </DialogTrigger>
             <DialogContent className="lightbox" aria-describedby={undefined}>
               <DialogTitle className="sr-only">{p.name}</DialogTitle>
-              <img src={p.image_src} alt={p.name} />
+              <PhotoZoom src={p.image_src} name={p.name} />
             </DialogContent>
           </Dialog>
           <div className="detail-copy">
@@ -124,13 +158,18 @@ function ProductPage() {
               {money(p.price_cents)} <small>USD</small>
             </p>
             {p.description && <p className="detail-description">{p.description}</p>}
-            {p.checkout_url && p.checkout_url.startsWith("https://") ? (
-              <a href={p.checkout_url} className="primary-button" rel="noopener noreferrer">
-                Buy now <ArrowUpRight size={19} />
-              </a>
-            ) : (
-              <div className="unavailable">This piece isn’t available to buy yet.</div>
-            )}
+            <div className="purchase-panel">
+              {p.checkout_url && p.checkout_url.startsWith("https://") ? (
+                <a href={p.checkout_url} className="primary-button" rel="noopener noreferrer">
+                  <span>Buy now</span>
+                  <span>
+                    {money(p.price_cents)} <ArrowUpRight size={19} />
+                  </span>
+                </a>
+              ) : (
+                <div className="unavailable">This piece isn’t available to buy yet.</div>
+              )}
+            </div>
             <div className="delivery">
               {digital ? <Layers /> : <Package />}
               <div>
@@ -142,6 +181,21 @@ function ProductPage() {
                 </p>
               </div>
             </div>
+            <details className="piece-faq">
+              <summary>
+                {digital ? "Licensing and delivery" : "Shipping and returns"}{" "}
+                <ChevronsUpDown size={16} />
+              </summary>
+              <p>
+                {digital
+                  ? "Before purchasing, check that the files work with your editing software and that the license covers your project. The checkout provider handles file delivery."
+                  : "Your checkout provider lists available destinations, shipping costs and return conditions. Check the final total before confirming your order."}
+              </p>
+            </details>
+            <Link className="text-link more-kind" to="/shop" search={{ kind: p.kind }}>
+              Explore more {p.kind}
+              <ArrowRight size={16} />
+            </Link>
           </div>
         </div>
         {others.length > 0 && (
