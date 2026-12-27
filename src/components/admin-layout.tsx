@@ -7,7 +7,7 @@ import { SignInButton, SignOutButton, ManageAccountButton } from "@lovable.dev/l
 import { lovable } from "@/integrations/lovable-client";
 import { Brand } from "@/components/store-layout";
 import { readAdmin } from "@/lib/catalog.functions";
-import hero from "@/assets/studio-still-life.jpg.asset.json";
+
 export function AdminGate({
   children,
   errorDescription,
@@ -30,19 +30,19 @@ export function AdminGate({
     return (
       <div className="login-page">
         <div className="login-art">
-          <img src={hero.url} alt="A considered clothing and objects studio" />
+          <img src="/art/panda.webp" alt="Our studio panda" />
         </div>
         <div className="login-content">
           <Brand />
-          <span className="eyebrow text-primary mt-12">THE STUDIO, BEHIND THE SCENES</span>
+          <span className="eyebrow text-primary mt-12">STORE ADMINISTRATION</span>
           <h1>
-            A space for
+            Welcome to
             <br />
-            <em>your good things.</em>
+            <em>your studio.</em>
           </h1>
           <p>
-            Sign in to manage your products, curate your categories, and bring your collection to
-            life. Access is reserved for the store owner and invited administrators.
+            Manage products, organize categories and publish new pieces. Only the owner and invited
+            administrators can sign in.
           </p>
           <SignInButton
             client={lovable.auth}

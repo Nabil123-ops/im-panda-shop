@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { useState } from "react";
-import { ArrowUpRight, Package, Search } from "lucide-react";
+import { ProductCard } from "@/components/saved";
+
+import { ArrowUpRight, Search } from "lucide-react";
 import { StoreLayout } from "@/components/store-layout";
 import {
   Select,
@@ -12,13 +13,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { readCatalog } from "@/lib/catalog.functions";
-import { meta, money, pageNumber } from "@/lib/catalog";
+import { meta, pageNumber } from "@/lib/catalog";
 const schema = z.object({
-  q: z.string().optional(),
-  kind: z.string().optional(),
-  category: z.string().optional(),
+  q: z.string().trim().max(120).catch("").optional(),
+  kind: z
+    .string()
+    .optional()
+    .transform((k) => (k && ["clothing", "objects", "mockups"].includes(k) ? k : undefined)),
+  category: z.string().uuid().optional().catch(undefined),
   page: z.number().default(1).catch(1),
-  sort: z.string().optional(),
+  sort: z.enum(["newest", "price-low", "price-high"]).optional().catch(undefined),
 });
 const options = (search: z.infer<typeof schema>) =>
   queryOptions({ queryKey: ["catalog", search], queryFn: () => readCatalog({ data: search }) });
@@ -44,29 +48,43 @@ function Shop() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data } = useSuspenseQuery(options(search));
-  const [q, setQ] = useState(search.q ?? "");
+
   const page = pageNumber(search.page);
   return (
     <StoreLayout>
       <div className="page-width">
         <section className="shop-intro">
-          <span className="eyebrow text-primary">CONSIDERED. COLLECTED. YOURS.</span>
-          <h1>The collection.</h1>
-          <p>Good things to wear. Beautiful things to make.</p>
+          <div>
+            <span className="eyebrow">IM PANDA SHOP</span>
+            <h1>
+              {search.q ? (
+                <>Results for “{search.q}”</>
+              ) : search.kind ? (
+                search.kind
+              ) : (
+                <>
+                  The <em>collection.</em>
+                </>
+              )}
+            </h1>
+          </div>
+          <img src="/art/panda.webp" alt="" />
         </section>
         <div className="shop-filters">
           <nav className="shop-tabs" aria-label="Product types">
-            {[
-              ["", "All pieces"],
-              ["clothing", "Clothing"],
-              ["objects", "Objects"],
-              ["mockups", "Mockups"],
-            ].map(([kind, label]) => (
+            {(
+              [
+                ["", "All pieces"],
+                ["clothing", "Clothing"],
+                ["objects", "Objects"],
+                ["mockups", "Mockups"],
+              ] as const
+            ).map(([kind, label]) => (
               <Link
                 key={label}
                 to="/shop"
-                search={{ ...(kind ? { kind } : {}), ...(search.q ? { q: search.q } : {}) }}
-                className={(search.kind ?? "") === kind ? "active" : ""}
+                search={{ ...search, kind: kind || undefined, page: 1 }}
+                className={(search.kind ?? "") === kind ? "selected" : ""}
               >
                 {label}
               </Link>
@@ -77,15 +95,20 @@ function Shop() {
               className="flex"
               onSubmit={(e) => {
                 e.preventDefault();
-                void navigate({ to: ".", search: (prev) => ({ ...prev, q: q.trim(), page: 1 }) });
+                const term = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+                void navigate({
+                  to: ".",
+                  search: (prev) => ({ ...prev, q: term || undefined, page: 1 }),
+                });
               }}
             >
               <input
                 className="search-input text-xs"
                 aria-label="Search products"
-                placeholder="Find your something…"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search pieces…"
+                key={search.q ?? ""}
+                name="q"
+                defaultValue={search.q}
                 maxLength={120}
               />
               <button
@@ -102,7 +125,7 @@ function Shop() {
                 onValueChange={(v) =>
                   void navigate({
                     to: ".",
-                    search: (prev) => ({ ...prev, category: v === "all" ? "" : v, page: 1 }),
+                    search: (prev) => ({ ...prev, category: v === "all" ? undefined : v, page: 1 }),
                   })
                 }
               >
@@ -122,7 +145,10 @@ function Shop() {
             <Select
               value={search.sort ?? "newest"}
               onValueChange={(v) =>
-                void navigate({ to: ".", search: (prev) => ({ ...prev, sort: v, page: 1 }) })
+                void navigate({
+                  to: ".",
+                  search: (prev) => ({ ...prev, sort: schema.shape.sort.parse(v), page: 1 }),
+                })
               }
             >
               <SelectTrigger aria-label="Sort products" className="w-36 text-xs">
@@ -136,34 +162,34 @@ function Shop() {
             </Select>
           </div>
         </div>
-        <p className="text-muted-foreground text-[10px] mt-5">
-          {data.count} {data.count === 1 ? "piece" : "pieces"} in this edit
+        <p className="item-count">
+          {data.count} {data.count === 1 ? "piece" : "pieces"}{" "}
+          {(search.q || search.category || search.kind) && <Link to="/shop">Clear filters</Link>}
         </p>
         {data.products.length ? (
           <div className="product-grid">
             {data.products.map((p) => (
-              <Link key={p.id} to="/product/$id" params={{ id: p.id }} className="product-card">
-                <img src={p.image_src} alt={p.name} loading="lazy" />
-                <h3>{p.name}</h3>
-                <p>
-                  <span>{data.categories.find((c) => c.id === p.category_id)?.name ?? p.kind}</span>
-                  <span>{money(p.price_cents)}</span>
-                </p>
-              </Link>
+              <ProductCard
+                key={p.id}
+                product={p}
+                label={data.categories.find((c) => c.id === p.category_id)?.name ?? p.kind}
+              />
             ))}
           </div>
         ) : (
           <div className="empty-state">
-            <Package size={40} />
+            <img src="/art/mark.svg" width="68" alt="" />
             <h2>
-              {search.q || search.category ? "No pieces found." : "Something good is on its way."}
+              {search.q || search.category || search.kind
+                ? "No pieces found."
+                : "Something good is on its way."}
             </h2>
             <p>
-              {search.q || search.category
+              {search.q || search.category || search.kind
                 ? "Try another search or explore the whole collection."
                 : "We’re bringing together our first clothing, objects, and creative mockups. Check back for the collection."}
             </p>
-            {search.q || search.category ? (
+            {search.q || search.category || search.kind ? (
               <Link to="/shop" className="text-link">
                 Clear filters <ArrowUpRight size={15} />
               </Link>

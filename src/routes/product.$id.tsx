@@ -1,7 +1,11 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { ArrowUpRight, ArrowLeft, Layers, Package } from "lucide-react";
+import { SaveButton, ProductCard } from "@/components/saved";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowUpRight, ChevronRight, Layers, Package, Maximize2, Share2 } from "lucide-react";
+import { toast } from "sonner";
 import { StoreLayout } from "@/components/store-layout";
 import { readCatalog } from "@/lib/catalog.functions";
 import { meta, money } from "@/lib/catalog";
@@ -50,45 +54,108 @@ function ProductPage() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(options(id));
   const p = data.products[0];
-  if (!p) return null;
+  const { data: related } = useQuery({
+    queryKey: ["catalog", "related", p?.kind],
+    queryFn: () => readCatalog({ data: { kind: p?.kind } }),
+    enabled: !!p,
+  });
+  if (!p) throw notFound();
+  const others = related?.products.filter((item) => item.id !== p.id).slice(0, 4) ?? [];
+  const digital = p.kind === "mockups";
+  async function share() {
+    try {
+      if (navigator.share) await navigator.share({ title: document.title, url: location.href });
+      else {
+        await navigator.clipboard.writeText(location.href);
+        toast.success("Product link copied");
+      }
+    } catch (error) {
+      if (!(error instanceof Error && error.name === "AbortError"))
+        toast.error("Copy the link from your address bar to share this piece.");
+    }
+  }
   return (
     <StoreLayout>
       <div className="page-width">
-        <Link to="/shop" className="text-link mt-8">
-          <ArrowLeft size={13} />
-          Back to the collection
-        </Link>
+        <nav className="crumbs" aria-label="Breadcrumb">
+          <Link to="/">Home</Link>
+          <ChevronRight />
+          <Link to="/shop">Shop</Link>
+          <ChevronRight />
+          <Link to="/shop" search={{ kind: p.kind }}>
+            {p.kind}
+          </Link>
+        </nav>
         <div className="detail-grid">
-          <img src={p.image_src} alt={p.name} fetchPriority="high" />
+          <Dialog>
+            <DialogTrigger asChild>
+              <button className="detail-art" aria-label="Enlarge product photo">
+                <img src={p.image_src} alt={p.name} fetchPriority="high" />
+                <span className="glass icon-button">
+                  <Maximize2 />
+                </span>
+              </button>
+            </DialogTrigger>
+            <DialogContent className="lightbox" aria-describedby={undefined}>
+              <DialogTitle className="sr-only">{p.name}</DialogTitle>
+              <img src={p.image_src} alt={p.name} />
+            </DialogContent>
+          </Dialog>
           <div className="detail-copy">
-            <span className="eyebrow text-primary">
-              {data.categories.find((c) => c.id === p.category_id)?.name ?? p.kind}
-            </span>
+            <div className="detail-actions">
+              <Link
+                to="/shop"
+                search={{ category: p.category_id ?? undefined, kind: p.kind }}
+                className="eyebrow"
+              >
+                {data.categories.find((c) => c.id === p.category_id)?.name ?? p.kind}
+              </Link>
+              <button
+                className="icon-button"
+                aria-label="Share product"
+                onClick={() => void share()}
+              >
+                <Share2 />
+              </button>
+              <SaveButton product={p} />
+            </div>
             <h1>{p.name}</h1>
-            <p className="detail-price">{money(p.price_cents)}</p>
-            <p className="detail-description">{p.description}</p>
-            {p.checkout_url ? (
+            <p className="detail-price">
+              {money(p.price_cents)} <small>USD</small>
+            </p>
+            {p.description && <p className="detail-description">{p.description}</p>}
+            {p.checkout_url && p.checkout_url.startsWith("https://") ? (
               <a href={p.checkout_url} className="primary-button" rel="noopener noreferrer">
-                Buy now <ArrowUpRight size={16} />
+                Buy now <ArrowUpRight size={19} />
               </a>
             ) : (
-              <div className="border border-border p-5">
-                <p className="text-sm">Purchasing is not available for this piece yet.</p>
-                <p className="text-muted-foreground text-xs mt-2">
-                  Please check back for availability.
+              <div className="unavailable">This piece isn’t available to buy yet.</div>
+            )}
+            <div className="delivery">
+              {digital ? <Layers /> : <Package />}
+              <div>
+                <h2>{digital ? "Digital mockup" : "Physical product"}</h2>
+                <p>
+                  {digital
+                    ? "Review file formats, license terms and download instructions at checkout."
+                    : "Check available options, shipping and returns at checkout."}
                 </p>
               </div>
-            )}
-            <div className="mt-8 border-t border-border pt-6 flex gap-3 text-muted-foreground text-xs">
-              {p.kind === "mockups" ? <Layers size={17} /> : <Package size={17} />}
-              <p>
-                {p.kind === "mockups"
-                  ? "Digital creative product. See the checkout page for file formats, licensing, and delivery."
-                  : "See the checkout page for sizes, stock availability, shipping, and returns."}
-              </p>
             </div>
           </div>
         </div>
+        {others.length > 0 && (
+          <section className="collection-section">
+            <div className="section-head">
+              <h2>You might also like</h2>
+            </div>
+            <div className="product-grid">
+              {others.map((item) => (
+                <ProductCard key={item.id} product={item} />
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </StoreLayout>
   );

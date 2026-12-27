@@ -1,248 +1,236 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Sparkles,
-  Shirt,
-  Package,
-  Layers,
-  Fingerprint,
-  Check,
-} from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Layers } from "lucide-react";
 import { StoreLayout } from "@/components/store-layout";
+import { ProductCard } from "@/components/saved";
 import { readCatalog } from "@/lib/catalog.functions";
-import { meta, money } from "@/lib/catalog";
-import hero from "@/assets/studio-still-life.jpg.asset.json";
-import clothing from "@/assets/clothing.jpg.asset.json";
-import objects from "@/assets/objects.jpg.asset.json";
-import mockups from "@/assets/mockups.jpg.asset.json";
-import logo from "@/assets/studio-logo.jpeg.asset.json";
-const options = queryOptions({
-  queryKey: ["catalog", "home"],
-  queryFn: () => readCatalog({ data: {} }),
-});
+import { meta } from "@/lib/catalog";
+
 export const Route = createFileRoute("/")({
   head: () =>
     meta(
-      "Wear. Create. Make it yours.",
-      "Considered clothing, everyday objects, and thoughtful design mockups. Discover Im Panda Shop.",
+      "Clothing, objects & design mockups",
+      "Discover panda-inspired clothing, everyday objects and digital design mockups from Im Panda Shop.",
     ),
-  loader: ({ context }) => context.queryClient.ensureQueryData(options),
   component: Home,
-  errorComponent: () => (
-    <StoreLayout>
-      <div className="empty-state">
-        <h2>The studio is taking a moment.</h2>
-        <p>We couldn’t load the collection. Please refresh to try again.</p>
-        <button className="primary-button" onClick={() => window.location.reload()}>
-          Try again
+});
+const slides = [
+  {
+    kind: "clothing",
+    name: "Clothing",
+    tag: "The Panda Edit",
+    title: "Everyday,",
+    line: "with a ",
+    accent: "twist.",
+    description:
+      "Playful clothing, everyday objects and creative mockups with a little panda personality.",
+    image: "panda",
+    alt: "A winking panda waving in a bright orange hoodie",
+  },
+  {
+    kind: "objects",
+    name: "Objects",
+    tag: "Everyday objects",
+    title: "A little",
+    line: "more ",
+    accent: "joy.",
+    description: "Give your coffee break some company with playful pieces for your desk and home.",
+    image: "card-1",
+    alt: "Panda mug with a bright orange handle",
+  },
+  {
+    kind: "mockups",
+    name: "Mockups",
+    tag: "Creative tools",
+    title: "Big ideas,",
+    line: "made ",
+    accent: "real.",
+    description: "Try your next design on a tee, mug or tote with digital mockups from the studio.",
+    image: "card-2",
+    alt: "Two canvas tote bag mockups",
+  },
+] as const;
+function Spark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 40 40" fill="currentColor">
+      <path d="M20 0C23 14 26 17 40 20C26 23 23 26 20 40C17 26 14 23 0 20C14 17 17 14 20 0" />
+    </svg>
+  );
+}
+function Hero() {
+  const [index, setIndex] = useState(0);
+  const start = useRef<number | null>(null);
+  const slide = slides[index]!;
+  function step(delta: number) {
+    setIndex((i) => (i + delta + slides.length) % slides.length);
+  }
+  return (
+    <section
+      aria-label="Studio highlights"
+      aria-roledescription="carousel"
+      className={"hero page-width slide-" + index}
+      onTouchStart={(e) => {
+        start.current = e.touches[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(e) => {
+        const delta = (start.current ?? 0) - (e.changedTouches[0]?.clientX ?? 0);
+        if (start.current !== null && Math.abs(delta) > 70) step(Math.sign(delta));
+        start.current = null;
+      }}
+    >
+      <div key={slide.image} className="hero-art">
+        <img src={"/art/" + slide.image + ".webp"} alt={slide.alt} fetchPriority="high" />
+        <span className="star-one">
+          <Spark />
+        </span>
+        <span className="star-two">
+          <Spark />
+        </span>
+        <svg
+          className="rays"
+          viewBox="0 0 80 76"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="7"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M9 47l22 6M24 12l22 26M63 5l-1 23" />
+        </svg>
+      </div>
+      <div className="hero-content" aria-live="polite">
+        <div key={index} className="hero-copy">
+          <span className="hero-tag glass">
+            <Spark />
+            {slide.tag}
+          </span>
+          <h1>
+            {slide.title}
+            <br />
+            {slide.line}
+            <em>
+              {slide.accent}
+              <svg viewBox="0 0 230 18" aria-hidden="true">
+                <path
+                  d="M4 15Q95 -3 224 10"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </em>
+          </h1>
+          <p>{slide.description}</p>
+          <div className="hero-buttons">
+            <Link to="/shop" search={index ? { kind: slide.kind } : {}} className="primary-button">
+              {index ? "Shop " + slide.name.toLowerCase() : "Shop all"} <ArrowRight size={19} />
+            </Link>
+            {index !== 2 ? (
+              <Link to="/shop" search={{ kind: "mockups" }} className="secondary-button glass">
+                <Layers size={17} />
+                Mockups
+              </Link>
+            ) : (
+              <Link to="/about" className="secondary-button glass">
+                Our studio <ArrowUpRight size={17} />
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="slide-nav">
+        <button aria-label="Previous slide" className="glass icon-button" onClick={() => step(-1)}>
+          <ChevronLeft />
+        </button>
+        {slides.map((s, i) => (
+          <button
+            key={s.kind}
+            aria-label={"Show " + s.tag}
+            className="slide-dot"
+            aria-pressed={index === i}
+            onClick={() => setIndex(i)}
+          />
+        ))}
+        <button aria-label="Next slide" className="glass icon-button" onClick={() => step(1)}>
+          <ChevronRight />
         </button>
       </div>
-    </StoreLayout>
-  ),
-});
+      <Link to="/shop" search={{ kind: slide.kind }} className="hero-link glass">
+        <img src={"/art/card-" + index + ".webp"} alt="" />
+        <span>
+          <small>Explore</small>
+          {slide.name}
+        </span>
+        <ArrowUpRight size={20} />
+      </Link>
+    </section>
+  );
+}
 function Home() {
-  const { data } = useSuspenseQuery(options);
-  const featured = data.products.filter((p) => p.featured).slice(0, 3);
+  const { data, isError, refetch } = useQuery({
+    queryKey: ["catalog", "home"],
+    queryFn: () => readCatalog({ data: {} }),
+    retry: 1,
+  });
+  const featured = data?.products.filter((p) => p.featured) ?? [];
+  const pieces = featured.length ? featured : (data?.products ?? []);
   return (
     <StoreLayout>
-      <section className="hero-grid page-width">
-        <div className="hero-copy">
-          <span className="eyebrow">THE EVERYDAY, REIMAGINED</span>
-          <h1 className="hero-title">
-            Wear. Create.
-            <br />
-            Make it
-            <br />
-            <em>yours.</em>
-          </h1>
-          <p className="hero-description">
-            Considered clothing, everyday objects, and
-            <br className="hidden sm:block" /> thoughtful mockups. Good things to wear.
-            <br className="hidden sm:block" /> Beautiful things to make.
-          </p>
-          <div className="hero-buttons">
-            <Link to="/shop" className="primary-button">
-              Explore the collection <ArrowUpRight size={16} />
-            </Link>
-            <Link to="/shop" search={{ kind: "mockups" }} className="text-link">
-              Discover mockups <ArrowRight size={15} />
-            </Link>
-          </div>
-          <div className="hero-note">
-            <span className="flex -space-x-1">
-              <span className="h-5 w-5 rounded-full border border-background bg-secondary flex items-center justify-center">
-                <Shirt size={10} />
-              </span>
-              <span className="h-5 w-5 rounded-full border border-background bg-accent flex items-center justify-center">
-                <Layers size={10} />
-              </span>
-              <span className="h-5 w-5 rounded-full border border-background bg-muted flex items-center justify-center">
-                <Sparkles size={10} />
-              </span>
-            </span>
-            <span>For the way you live. And the things you imagine.</span>
-          </div>
-        </div>
-        <div className="hero-photo">
-          <img
-            src={hero.url}
-            alt="Cream clothing and a ceramic mug styled on warm travertine pedestals"
-            fetchPriority="high"
-          />
-          <span className="photo-edition">THE STUDIO EDIT / 01</span>
-          <div className="photo-label">
-            <div>
-              <small>LESS, BUT BETTER</small>
-              <p>Everyday by design.</p>
-            </div>
-            <ArrowUpRight size={18} strokeWidth={1} />
-          </div>
-        </div>
-      </section>
-      <div className="page-width">
-        <div className="promise-strip">
-          <div>
-            <Shirt />
-            Clothing with character
-          </div>
-          <div>
-            <Package />
-            Objects for your everyday
-          </div>
-          <div>
-            <Layers />A canvas for your ideas
-          </div>
-          <div>
-            <Fingerprint />
-            Independently imagined
-          </div>
-        </div>
-      </div>
-      <section className="collection-section page-width">
+      <Hero />
+      <section className="page-width collection-section">
         <div className="section-head">
-          <div>
-            <p className="eyebrow">FIND YOUR SOMETHING</p>
-            <h2 className="section-title">
-              A little of <em>what you love.</em>
-            </h2>
-          </div>
+          <h2>
+            Shop by category <Spark />
+          </h2>
           <Link to="/shop" className="text-link">
-            Explore all <ArrowUpRight size={14} />
+            View all <ArrowUpRight size={17} />
           </Link>
         </div>
         <div className="collection-grid">
-          {[
-            {
-              kind: "clothing",
-              name: "The wardrobe",
-              caption: "Good things to wear, on repeat.",
-              image: clothing.url,
-            },
-            {
-              kind: "objects",
-              name: "Everyday objects",
-              caption: "Small details. A different kind of everyday.",
-              image: objects.url,
-            },
-            {
-              kind: "mockups",
-              name: "The creative toolkit",
-              caption: "Your ideas. A beautiful starting point.",
-              image: mockups.url,
-            },
-          ].map((c, i) => (
-            <Link key={c.kind} to="/shop" search={{ kind: c.kind }} className="collection-card">
-              <div className="collection-image">
-                <img src={c.image} alt={c.name} loading="lazy" />
-                <span className="collection-number">0{i + 1} / THE COLLECTION</span>
-              </div>
-              <div className="collection-caption">
-                <div>
-                  <h3>{c.name}</h3>
-                  <p>{c.caption}</p>
-                </div>
-                <span className="round-arrow">
-                  <ArrowUpRight size={15} strokeWidth={1} />
-                </span>
-              </div>
+          {slides.map((s, i) => (
+            <Link key={s.kind} className="collection-card" to="/shop" search={{ kind: s.kind }}>
+              <img src={"/art/card-" + i + ".webp"} alt="" />
+              <span className="glass">
+                {s.name}
+                <ArrowUpRight size={20} />
+              </span>
             </Link>
           ))}
         </div>
       </section>
-      <div className="page-width">
-        <section className="studio-section">
-          <div className="studio-art">
-            <img
-              src={mockups.url}
-              alt="A blank shirt and mug ready for a creative idea"
-              loading="lazy"
-            />
-            <img
-              src={logo.url}
-              alt="The studio's playful original character artwork"
-              loading="lazy"
-            />
-          </div>
-          <div className="studio-copy">
-            <span className="eyebrow text-primary">FROM OUR STUDIO TO YOURS</span>
+      {isError && (
+        <div className="empty-state">
+          The latest pieces couldn’t load.{" "}
+          <button className="text-link" onClick={() => void refetch()}>
+            Try again
+          </button>
+        </div>
+      )}
+      {pieces.length > 0 && (
+        <section className="page-width collection-section">
+          <div className="section-head">
             <h2>
-              A blank canvas.
-              <br />
-              <em>Endless possibilities.</em>
+              {featured.length ? "Studio picks" : "New arrivals"} <Spark />
             </h2>
-            <p>
-              Some things are made to be worn. Others are made to become something new. We bring
-              both together — everyday pieces and creative tools, with room for your own point of
-              view.
-            </p>
-            <Link to="/about" className="text-link">
-              Meet the studio <ArrowUpRight size={15} />
+            <Link to="/shop" className="text-link">
+              Shop all <ArrowUpRight size={17} />
             </Link>
           </div>
-        </section>
-      </div>
-      <section className="featured-section page-width">
-        <div className="section-head">
-          <div>
-            <p className="eyebrow">THE CONSIDERED EDIT</p>
-            <h2 className="section-title">
-              Good things, <em>coming together.</em>
-            </h2>
-          </div>
-          <Link to="/shop" className="text-link">
-            Shop the edit <ArrowUpRight size={14} />
-          </Link>
-        </div>
-        {featured.length ? (
           <div className="product-grid">
-            {featured.map((p) => (
-              <Link key={p.id} to="/product/$id" params={{ id: p.id }} className="product-card">
-                <img src={p.image_src} alt={p.name} loading="lazy" />
-                <h3>{p.name}</h3>
-                <p>
-                  <span>{p.kind}</span>
-                  <span>{money(p.price_cents)}</span>
-                </p>
-              </Link>
+            {pieces.slice(0, 4).map((p) => (
+              <ProductCard product={p} key={p.id} />
             ))}
           </div>
-        ) : (
-          <div className="empty-preview">
-            <div>
-              <span className="eyebrow text-primary">SOMETHING GOOD IS TAKING SHAPE</span>
-              <h3 className="mt-3">A collection worth waiting for.</h3>
-              <p>Our first pieces are on their way. Explore the studio in the meantime.</p>
-            </div>
-            <Link to="/about" className="text-link">
-              Behind the collection <ArrowRight size={15} />
-            </Link>
-          </div>
-        )}
-        <div className="flex justify-center gap-2 mt-7 text-muted-foreground text-[10px]">
-          <Check size={12} /> Thoughtful by intention. Personal by design.
-        </div>
+        </section>
+      )}
+      <section className="page-width studio-band">
+        <img src="/art/mark.svg" alt="" />
+        <h2>Behind the panda</h2>
+        <Link className="secondary-button glass" to="/about">
+          Our story <ArrowUpRight size={17} />
+        </Link>
       </section>
     </StoreLayout>
   );

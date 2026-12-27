@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowUpRight, Plus, Check, ArrowRight } from "lucide-react";
+import { ArrowUpRight, Shirt, Check, ArrowRight } from "lucide-react";
 import { readAdmin } from "@/lib/catalog.functions";
 import { meta } from "@/lib/catalog";
-import hero from "@/assets/studio-still-life.jpg.asset.json";
+
 export const Route = createFileRoute("/admin/")({
   head: () => meta("Studio overview", "Manage your collection and your creative studio."),
   component: Overview,
@@ -21,13 +21,13 @@ function Overview() {
     <>
       <div className="admin-title">
         <div>
-          <span className="eyebrow text-primary">A LITTLE ROOM TO CREATE</span>
-          <h1>Your studio, at a glance.</h1>
-          <p>Good things start here. Let’s bring your collection to life.</p>
+          <span className="eyebrow text-primary">CATALOG OVERVIEW</span>
+          <h1>Your studio</h1>
+          <p>Review your catalog and manage what shoppers see.</p>
         </div>
         <Link to="/admin/products" className="primary-button">
-          <Plus size={15} />
-          Add a product
+          <Shirt size={15} />
+          Manage products
         </Link>
       </div>
       {query.isPending ? (
@@ -66,7 +66,7 @@ function Overview() {
                 Manage products <ArrowUpRight size={14} />
               </Link>
             </div>
-            <img src={hero.url} alt="Your studio collection inspiration" />
+            <img src="/art/panda.webp" alt="Your studio collection inspiration" />
           </div>
           <div className="admin-panel">
             <h2>Your collection checklist</h2>
@@ -80,7 +80,7 @@ function Overview() {
                 },
                 {
                   done: (d?.count ?? 0) > 0,
-                  title: "Add your first good thing",
+                  title: "Add your first product",
                   desc: "Images, details, and pricing — all in one place.",
                   to: "/admin/products" as const,
                 },

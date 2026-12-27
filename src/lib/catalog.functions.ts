@@ -1,10 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
 import { productSchema, categorySchema, pageNumber } from "./catalog";
 
 export const readCatalog = createServerFn({ method: "GET" })
-  .inputValidator(
+  .validator(
     z.object({
       q: z.string().max(120).optional(),
       kind: z.string().optional(),
@@ -15,6 +15,11 @@ export const readCatalog = createServerFn({ method: "GET" })
     }),
   )
   .handler(async ({ data }) => {
+    const { currentStore, signProductImages } = await import("./catalog.server");
+    const store = currentStore();
+    if (store) return (await import("./edge.server")).list(store, data);
+    if (import.meta.env.DEV && !process.env["SUPABASE_URL"])
+      return { products: [], categories: [], count: 0 };
     const { createClient } = await import("@supabase/supabase-js");
     const db = createClient(
       process.env["SUPABASE_URL"]!,
@@ -41,7 +46,7 @@ export const readCatalog = createServerFn({ method: "GET" })
     ]);
     if (products.error || categories.error)
       throw new Error("The collection could not be loaded. Please try again.");
-    const { signProductImages } = await import("./catalog.server");
+
     return {
       products: await signProductImages(products.data ?? []),
       categories: categories.data as import("./catalog").Category[],
@@ -49,11 +54,11 @@ export const readCatalog = createServerFn({ method: "GET" })
     };
   });
 export const readAdmin = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ page: z.number().optional() }))
-  .handler(async ({ context, data }) => {
-    const { assertAdmin, signProductImages } = await import("./catalog.server");
-    await assertAdmin(context.supabase, context.userId);
+  .validator(z.object({ page: z.number().optional() }))
+  .handler(async ({ data }) => {
+    const { ownerStorage, signProductImages } = await import("./catalog.server");
+    const context = await ownerStorage();
+    if (context.edge) return (await import("./edge.server")).dashboard(context.edge, data);
     const page = pageNumber(data.page ?? 1);
     const [products, categories, published, drafts] = await Promise.all([
       context.supabase
@@ -89,11 +94,11 @@ export const readAdmin = createServerFn({ method: "GET" })
     };
   });
 export const saveProduct = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator(productSchema)
-  .handler(async ({ context, data }) => {
-    const { assertAdmin } = await import("./catalog.server");
-    await assertAdmin(context.supabase, context.userId);
+  .validator(productSchema)
+  .handler(async ({ data }) => {
+    const { ownerStorage } = await import("./catalog.server");
+    const context = await ownerStorage();
+    if (context.edge) return (await import("./edge.server")).putProduct(context.edge, data);
     const { id, ...values } = data;
     const result = id
       ? await context.supabase.from("products").update(values).eq("id", id).select("id").single()
@@ -103,11 +108,11 @@ export const saveProduct = createServerFn({ method: "POST" })
     return result.data;
   });
 export const saveCategory = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator(categorySchema)
-  .handler(async ({ context, data }) => {
-    const { assertAdmin } = await import("./catalog.server");
-    await assertAdmin(context.supabase, context.userId);
+  .validator(categorySchema)
+  .handler(async ({ data }) => {
+    const { ownerStorage } = await import("./catalog.server");
+    const context = await ownerStorage();
+    if (context.edge) return (await import("./edge.server")).putCategory(context.edge, data);
     const { id, ...values } = data;
     const result = id
       ? await context.supabase.from("categories").update(values).eq("id", id).select("id").single()
@@ -116,12 +121,36 @@ export const saveCategory = createServerFn({ method: "POST" })
     return result.data;
   });
 export const deleteCatalogItem = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ id: z.string().uuid(), table: z.enum(["products", "categories"]) }))
-  .handler(async ({ context, data }) => {
-    const { assertAdmin } = await import("./catalog.server");
-    await assertAdmin(context.supabase, context.userId);
+  .validator(z.object({ id: z.string().uuid(), table: z.enum(["products", "categories"]) }))
+  .handler(async ({ data }) => {
+    const { ownerStorage } = await import("./catalog.server");
+    const context = await ownerStorage();
+    if (context.edge) return (await import("./edge.server")).remove(context.edge, data);
     const { error } = await context.supabase.from(data.table).delete().eq("id", data.id);
     if (error) throw new Error("The item could not be deleted. Please try again.");
     return { ok: true };
+  });
+
+export const uploadImage = createServerFn({ method: "POST" })
+  .validator((form: FormData) => {
+    if (!(form instanceof FormData)) throw new Error("An image is required.");
+    return form;
+  })
+  .handler(async ({ data }) => {
+    const { ownerStorage } = await import("./catalog.server");
+    const storage = await ownerStorage();
+    const file = data.get("image");
+    if (!(file instanceof File)) throw new Error("Choose an image.");
+    const { readImage } = await import("./edge.server");
+    const { path, bytes, preview } = await readImage(file);
+    if (storage.edge) {
+      await storage.edge.IMAGES.put(path, bytes, { httpMetadata: { contentType: file.type } });
+      return { path, preview };
+    }
+    const bucket = storage.supabase.storage.from("product-images");
+    const result = await bucket.upload(path, bytes, { contentType: file.type, upsert: false });
+    if (result.error) throw new Error("Image upload failed.");
+    const signed = await bucket.createSignedUrl(path, 3600);
+    if (!signed.data) throw new Error("Preview unavailable.");
+    return { path, preview: signed.data.signedUrl };
   });

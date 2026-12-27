@@ -12,8 +12,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { supabase } from "@/integrations/supabase/client";
-import { saveProduct, saveCategory, deleteCatalogItem } from "@/lib/catalog.functions";
+
+import { uploadImage, saveProduct, saveCategory, deleteCatalogItem } from "@/lib/catalog.functions";
 import { productSchema, categorySchema, type Product, type Category } from "@/lib/catalog";
 type VisibleProduct = Product & { image_src: string };
 export function ProductEditor({
@@ -38,6 +38,7 @@ export function ProductEditor({
     [uploading, setUploading] = useState(false),
     [error, setError] = useState("");
   const save = useServerFn(saveProduct);
+  const sendImage = useServerFn(uploadImage);
   const client = useQueryClient();
   const mutation = useMutation({
     mutationFn: save,
@@ -61,18 +62,11 @@ export function ProductEditor({
     }
     setUploading(true);
     try {
-      const ext = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
-      const path = `${crypto.randomUUID()}.${ext}`;
-      const { error: uploadError } = await supabase.storage
-        .from("product-images")
-        .upload(path, file, { contentType: file.type, upsert: false });
-      if (uploadError) throw new Error("Your image could not be uploaded. Please try again.");
-      const { data, error: signError } = await supabase.storage
-        .from("product-images")
-        .createSignedUrl(path, 3600);
-      if (signError) throw new Error("The image preview could not be loaded. Please try again.");
-      setImage(path);
-      setPreview(data.signedUrl);
+      const form = new FormData();
+      form.set("image", file);
+      const result = await sendImage({ data: form });
+      setImage(result.path);
+      setPreview(result.preview);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed. Please try again.");
     } finally {
@@ -109,7 +103,7 @@ export function ProductEditor({
     >
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-sm">
         <DialogTitle className="font-serif text-3xl font-normal">
-          {product ? "Refine your product." : "Add a good thing."}
+          {product ? "Edit product" : "Add product"}
         </DialogTitle>
         <DialogDescription>
           Clothing, objects, or mockups. Make every detail yours.

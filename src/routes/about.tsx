@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { StoreLayout } from "@/components/store-layout";
 import { meta } from "@/lib/catalog";
-import hero from "@/assets/studio-still-life.jpg.asset.json";
+
 export const Route = createFileRoute("/about")({
   head: () =>
     meta(
@@ -14,38 +14,30 @@ export const Route = createFileRoute("/about")({
 function About() {
   return (
     <StoreLayout>
-      <div className="page-width">
-        <article className="about-content">
-          <span className="eyebrow text-primary">THE THREAD THAT CONNECTS IT ALL</span>
+      <article className="page-width about-content">
+        <img src="/art/panda.webp" alt="The Im Panda Shop mascot waving" fetchPriority="high" />
+        <div>
+          <span className="eyebrow">Our studio</span>
           <h1>
-            Everyday things.
-            <br />
-            <em>Extraordinary possibilities.</em>
+            Meet the <em>panda.</em>
           </h1>
           <p>
-            Im Panda Shop is a meeting place for what you wear, what you surround yourself with,
-            and what you imagine. Clothing, mugs, and creative mockups — brought together in one
-            considered collection.
-          </p>
-          <img
-            src={hero.url}
-            alt="The Im Panda Shop clothing and objects studio edit"
-            fetchPriority="high"
-          />
-          <p>
-            We believe a good starting point makes all the difference. An everyday piece that feels
-            like you. An object that belongs in your routine. A blank canvas that helps an idea take
-            shape.
+            It’s the tee you reach for after laundry day. The mug you always pick, even when every
+            other one is clean.
           </p>
           <p>
-            Our collection is taking shape. When the first pieces arrive, you’ll find them here —
-            alongside the tools to make something of your own.
+            At Im Panda Shop, we design clothes and everyday objects around those little favorites.
+            Our panda brings a playful touch to the pieces we make.
           </p>
-          <Link to="/shop" className="text-link">
-            Explore the collection <ArrowUpRight size={16} />
+          <p>
+            Working on a design of your own? Our digital mockups let you see how it looks on a real
+            object before you print.
+          </p>
+          <Link to="/shop" className="primary-button">
+            Explore the shop <ArrowUpRight size={18} />
           </Link>
-        </article>
-      </div>
+        </div>
+      </article>
     </StoreLayout>
   );
 }
