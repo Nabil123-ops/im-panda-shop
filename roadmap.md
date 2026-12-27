@@ -4,4 +4,4 @@
 - [x] Browser-verified uploads, drafts, publishing, edits, deletes, access protection, and mobile menu; catalog validation tests passed.
 - [ ] Owner content: waiting for real products, categories, pricing, and checkout links. Currency currently USD.
 - [ ] Direct Cloudflare deployment: unsupported in this project; publishing is available through Lovable. No deployment requested to Lovable as an alternative.
-- [ ] Native payment processing and digital fulfillment: not included; product checkout links use the owner's external provider.
+- [ ] Collect customer payments without Shopify: waiting for an eligible payment service/account or hosted payment links from the owner in Lebanon. Lovable Payments eligibility check ruled out the current seller country and catalog; no provider connected.
