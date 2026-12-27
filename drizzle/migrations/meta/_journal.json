@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798364278199,
+      "tag": "0000_store_catalog_and_owner",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798364297775,
+      "tag": "0001_owner_product_image_access",
+      "breakpoints": true
+    }
+  ]
+}

@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Store architecture
+- Use TanStack file routes for the storefront and the /admin layout; keep reusable editors outside routes so routing stays unambiguous.
+- Catalog data lives in Lovable Cloud with RLS; roles live separately in user_roles, and every administration server function verifies the signed-in user's admin role.
+- Product images use a private storage bucket; only admins manage files, and public catalog responses sign images only for explicitly published products.
+- Checkout uses owner-supplied HTTPS payment links; do not imply in-app payments or digital fulfillment without a configured provider.

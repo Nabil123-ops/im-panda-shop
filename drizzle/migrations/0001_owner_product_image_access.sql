@@ -1,0 +1,3 @@
+CREATE POLICY "Admin image read" ON storage.objects FOR SELECT TO authenticated USING(bucket_id='product-images' AND (SELECT public.has_role((SELECT auth.uid()),'admin')));
+CREATE POLICY "Admin image upload" ON storage.objects FOR INSERT TO authenticated WITH CHECK(bucket_id='product-images' AND (SELECT public.has_role((SELECT auth.uid()),'admin')));
+CREATE POLICY "Admin image delete" ON storage.objects FOR DELETE TO authenticated USING(bucket_id='product-images' AND (SELECT public.has_role((SELECT auth.uid()),'admin')));
