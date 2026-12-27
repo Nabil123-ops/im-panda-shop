@@ -26,7 +26,7 @@ export const Route = createFileRoute("/")({
   head: () =>
     meta(
       "Wear. Create. Make it yours.",
-      "Considered clothing, everyday objects, and thoughtful design mockups. Discover Thread & Object.",
+      "Considered clothing, everyday objects, and thoughtful design mockups. Discover Im Panda Shop.",
     ),
   loader: ({ context }) => context.queryClient.ensureQueryData(options),
   component: Home,

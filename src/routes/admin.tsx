@@ -8,7 +8,7 @@ export const Route = createFileRoute("/admin")({
   }),
   head: () => ({
     meta: [
-      { title: "Studio administration — Thread & Object" },
+      { title: "Studio administration — Im Panda Shop" },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),

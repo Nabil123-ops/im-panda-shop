@@ -8,9 +8,9 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 export function Brand() {
   return (
     <Link to="/" className="brand">
-      <img src={logo.url} alt="Thread & Object studio mark" />
+      <img src={logo.url} alt="Im Panda Shop studio mark" />
       <span className="wordmark">
-        thread<span>&</span>object
+        Im <span>Panda</span> Shop
       </span>
     </Link>
   );
@@ -124,7 +124,7 @@ export function StoreLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Thread & Object</span>
+          <span>© {new Date().getFullYear()} Im Panda Shop</span>
           <span>WEAR. CREATE. MAKE IT YOURS.</span>
         </div>
       </footer>

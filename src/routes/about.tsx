@@ -7,7 +7,7 @@ export const Route = createFileRoute("/about")({
   head: () =>
     meta(
       "Our studio",
-      "Clothing, objects, and a space for your imagination. Get to know Thread & Object.",
+      "Clothing, objects, and a space for your imagination. Get to know Im Panda Shop.",
     ),
   component: About,
 });
@@ -23,13 +23,13 @@ function About() {
             <em>Extraordinary possibilities.</em>
           </h1>
           <p>
-            Thread & Object is a meeting place for what you wear, what you surround yourself with,
+            Im Panda Shop is a meeting place for what you wear, what you surround yourself with,
             and what you imagine. Clothing, mugs, and creative mockups — brought together in one
             considered collection.
           </p>
           <img
             src={hero.url}
-            alt="The Thread & Object clothing and objects studio edit"
+            alt="The Im Panda Shop clothing and objects studio edit"
             fetchPriority="high"
           />
           <p>

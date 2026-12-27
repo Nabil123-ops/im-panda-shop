@@ -21,7 +21,7 @@ export const Route = createFileRoute("/product/$id")({
     meta(
       loaderData?.products[0]?.name ?? "Product",
       loaderData?.products[0]?.description.slice(0, 160) ??
-        "Discover the Thread & Object collection.",
+        "Discover the Im Panda Shop collection.",
     ),
   component: ProductPage,
   notFoundComponent: () => (

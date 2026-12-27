@@ -31,20 +31,20 @@
   --radius-sm: 2px;
 }
 :root {
-  --background: oklch(0.977 0.009 84);
-  --foreground: oklch(0.25 0.016 65);
-  --primary: oklch(0.55 0.16 40);
-  --primary-foreground: oklch(0.99 0.003 80);
-  --secondary: oklch(0.946 0.013 79);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.27 0.055 258);
+  --primary: oklch(0.48 0.2 260);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.965 0.015 255);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.94 0.01 80);
-  --muted-foreground: oklch(0.51 0.017 65);
-  --card: oklch(0.995 0.003 80);
-  --accent: oklch(0.929 0.023 74);
-  --border: oklch(0.87 0.016 76);
+  --muted: oklch(0.955 0.012 255);
+  --muted-foreground: oklch(0.49 0.04 258);
+  --card: oklch(1 0 0);
+  --accent: oklch(0.93 0.035 255);
+  --border: oklch(0.89 0.025 255);
   --destructive: oklch(0.52 0.19 27);
-  --ink: oklch(0.255 0.018 64);
-  --inverse: oklch(0.96 0.009 80);
+  --ink: oklch(0.28 0.085 260);
+  --inverse: oklch(1 0 0);
   --radius: 4px;
 }
 @layer base {
@@ -146,9 +146,9 @@
 }
 .wordmark span {
   color: var(--primary);
-  font-family: var(--font-serif);
-  font-style: italic;
-  margin: 0 3px;
+  font-family: inherit;
+  font-style: normal;
+  margin: 0 4px;
 }
 .store-nav {
   display: flex;

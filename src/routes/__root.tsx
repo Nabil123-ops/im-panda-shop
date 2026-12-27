@@ -87,13 +87,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Thread & Object — Wear. Create. Make it yours." },
+      { title: "Im Panda Shop — Wear. Create. Make it yours." },
       {
         name: "description",
         content: "Considered clothing, everyday objects, and thoughtful design mockups.",
       },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Thread & Object" },
+      { property: "og:title", content: "Im Panda Shop" },
       {
         property: "og:description",
         content: "Considered clothing, everyday objects, and thoughtful design mockups.",

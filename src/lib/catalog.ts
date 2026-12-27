@@ -42,9 +42,9 @@ export const pageNumber = (n: number) =>
   Math.max(1, Math.min(10000, Math.floor(Number.isFinite(n) ? n : 1)));
 export const meta = (title: string, description: string) => ({
   meta: [
-    { title: `${title} — Thread & Object` },
+    { title: `${title} — Im Panda Shop` },
     { name: "description", content: description },
-    { property: "og:title", content: `${title} — Thread & Object` },
+    { property: "og:title", content: `${title} — Im Panda Shop` },
     { property: "og:description", content: description },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
