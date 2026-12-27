@@ -3,13 +3,21 @@
   "compatibility_date": "2026-06-01",
   "compatibility_flags": ["nodejs_compat"],
   "keep_vars": true,
-  "vars": { "STORE_BACKEND": "d1-catalog" },
+  "vars": {
+    "STORE_BACKEND": "d1"
+  },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "im-panda-shop-db",
       "database_id": "cd3c3920-e7cd-4d17-828d-2a7f4b797139",
       "migrations_dir": "cloudflare/migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "IMAGES",
+      "bucket_name": "im-panda-shop-images"
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Cloudflare storage for Im Panda Shop
 
-The deployed Worker uses the DB binding in wrangler.json. The catalog schema has already been applied to im-panda-shop-db through the dashboard. Do not apply it twice. The d1-catalog setting allows catalog queries before R2 activation and prevents publication of missing images. To complete the switch after activation, add the private IMAGES binding to r2_buckets in wrangler.json and change STORE_BACKEND to d1 in the same deployment. The development server without bindings keeps the original provider. No cloud resources are created by building or testing this repository. No provider credentials belong in Git or in a VITE_ variable.
+The production Worker uses STORE_BACKEND=d1 with DB bound to im-panda-shop-db and IMAGES bound to the private im-panda-shop-images R2 bucket. Both migrations were applied through the D1 console. Do not apply them twice. The optional d1-catalog mode supports catalog reads and draft editing without a bucket, with uploads disabled. The development server without bindings keeps the original provider. No cloud resources are created by building or testing this repository. No provider credentials belong in Git or in a VITE_ variable.
 
 ## Prepare an offline copy
 
