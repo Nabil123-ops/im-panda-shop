@@ -145,6 +145,14 @@ export const uploadImage = createServerFn({ method: "POST" })
     const { path, bytes, preview } = await readImage(file);
     if (storage.edge) {
       if (!storage.edge.IMAGES) throw new Error("Image uploads require the private R2 bucket.");
+      const original = data.get("original");
+      if (!(original instanceof File))
+        throw new Error("Refresh the editor and upload the photo again.");
+      const originalFile = await readImage(original);
+      const sourceKey = "originals/" + path.split(".")[0] + "." + originalFile.path.split(".")[1];
+      await storage.edge.IMAGES.put(sourceKey, originalFile.bytes, {
+        httpMetadata: { contentType: original.type },
+      });
       await storage.edge.IMAGES.put(path, bytes, { httpMetadata: { contentType: file.type } });
       return { path, preview };
     }
@@ -154,4 +162,21 @@ export const uploadImage = createServerFn({ method: "POST" })
     const signed = await bucket.createSignedUrl(path, 3600);
     if (!signed.data) throw new Error("Preview unavailable.");
     return { path, preview: signed.data.signedUrl };
+  });
+
+export const readOrderNumber = createServerFn({ method: "GET" }).handler(async () => {
+  const { currentStore } = await import("./catalog.server");
+  const store = currentStore();
+  const { setResponseHeader } = await import("@tanstack/react-start/server");
+  setResponseHeader("Cache-Control", "no-store");
+  if (!store) return "";
+  return (await import("./checkout.server")).orderNumber(store);
+});
+export const saveOrderNumber = createServerFn({ method: "POST" })
+  .validator(z.object({ phone: z.string().max(35) }))
+  .handler(async ({ data }) => {
+    const { ownerStorage } = await import("./catalog.server");
+    const { edge } = await ownerStorage();
+    if (!edge) throw new Error("The shop database is unavailable.");
+    return (await import("./checkout.server")).setOrderNumber(edge, data.phone);
   });

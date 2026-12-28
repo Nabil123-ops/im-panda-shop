@@ -1,3 +1,4 @@
+import { protectedPreview } from "@/lib/protected-preview";
 import { useStudio } from "./studio-login";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -33,7 +34,6 @@ export function ProductEditor({
     [kind, setKind] = useState(product?.kind ?? "clothing"),
     [status, setStatus] = useState(product?.status ?? "draft"),
     [featured, setFeatured] = useState(product?.featured ?? false),
-    [checkout, setCheckout] = useState(product?.checkout_url ?? ""),
     [image, setImage] = useState(product?.image_url ?? ""),
     [preview, setPreview] = useState(product?.image_src ?? ""),
     [uploading, setUploading] = useState(false),
@@ -65,7 +65,8 @@ export function ProductEditor({
     setUploading(true);
     try {
       const form = new FormData();
-      form.set("image", file);
+      form.set("image", await protectedPreview(file));
+      form.set("original", file);
       const result = await sendImage({ data: form });
       setImage(result.path);
       setPreview(result.preview);
@@ -87,7 +88,7 @@ export function ProductEditor({
       kind,
       status,
       featured,
-      checkout_url: checkout.trim(),
+      checkout_url: product?.checkout_url ?? "",
       image_url: image,
     });
     if (!parsed.success) {
@@ -220,22 +221,9 @@ export function ProductEditor({
                     ? "R2 is pending. Save your product as a draft for now."
                     : uploading
                       ? "Uploading your image…"
-                      : "JPG, PNG, or WebP. Up to 10 MB."}
+                      : "JPG, PNG or WebP up to 10 MB. Shoppers see a watermarked preview."}
                 </span>
               </div>
-            </label>
-            <label className="full">
-              Checkout link (optional)
-              <input
-                type="url"
-                value={checkout}
-                onChange={(e) => setCheckout(e.target.value)}
-                placeholder="https://your-checkout-provider.com/…"
-              />
-              <span className="text-muted-foreground text-[10px]">
-                Use a payment link from your provider. Sizes, shipping, licensing, and digital
-                delivery are managed there.
-              </span>
             </label>
             <div className="full flex justify-between items-center border-y border-border py-4">
               <div>

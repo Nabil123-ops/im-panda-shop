@@ -1,3 +1,4 @@
+import { isEmbeddedImage, mediaHeaders, missingMedia } from "./media.server";
 import type { z } from "zod";
 import {
   pageNumber,
@@ -89,6 +90,7 @@ export async function list(store: EdgeStore, filters: Filters, admin = false) {
   return {
     products: rows.results.map((p) => ({
       ...p,
+      checkout_url: admin ? p.checkout_url : "",
       featured: Boolean(p.featured),
       image_src: imagePath(p.image_url),
     })),
@@ -162,23 +164,17 @@ export async function remove(store: EdgeStore, { table, id }: { table: Table; id
   return { ok: true };
 }
 export async function imageResponse(request: Request, store: EdgeStore | null) {
-  const missing = () =>
-    new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   const key = new URL(request.url).pathname.slice("/api/images/".length);
-  if (
-    !store?.IMAGES ||
-    !["GET", "HEAD"].includes(request.method) ||
-    !/^([a-f0-9-]+)\.(jpe?g|png|webp)$/.test(key)
-  )
-    return missing();
+  if (!store?.IMAGES || !isEmbeddedImage(request) || !/^([a-f0-9-]+)\.(jpe?g|png|webp)$/.test(key))
+    return missingMedia();
   const visible = await store.DB.prepare(
     "SELECT 1 FROM products WHERE status='published' AND image_url=? LIMIT 1",
   )
     .bind(key)
     .first();
-  if (!visible && !(await isOwner(store, request))) return missing();
+  if (!visible && !(await isOwner(store, request))) return missingMedia();
   const object = await store.IMAGES.get(key);
-  if (!object) return missing();
+  if (!object) return missingMedia();
   const type = key.endsWith(".png")
     ? "image/png"
     : key.endsWith(".webp")
@@ -187,8 +183,7 @@ export async function imageResponse(request: Request, store: EdgeStore | null) {
   return new Response(request.method === "HEAD" ? null : object.body, {
     headers: {
       "Content-Type": type,
-      "Cache-Control": "private, no-store",
-      "X-Content-Type-Options": "nosniff",
+      ...mediaHeaders,
     },
   });
 }

@@ -16,6 +16,7 @@ import {
 import { productSchema } from "@/lib/catalog";
 
 import { digest, studioRequest } from "@/lib/studio.server";
+const embedded = { "Sec-Fetch-Dest": "image", "Sec-Fetch-Site": "same-origin" };
 function fixture() {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync("cloudflare/migrations/0001_catalog.sql", "utf8"));
@@ -83,7 +84,12 @@ describe("D1 and private images", () => {
     expect((await list(store, {})).count).toBe(0);
     await expect(putProduct(store, { ...item, status: "published" })).rejects.toThrow(/image/);
     expect(
-      (await imageResponse(new Request("https://shop.test/api/images/abc.webp"), store)).status,
+      (
+        await imageResponse(
+          new Request("https://shop.test/api/images/abc.webp", { headers: embedded }),
+          store,
+        )
+      ).status,
     ).toBe(404);
   });
   it("checks the owner role and revokes private image sessions after password changes", async () => {
@@ -112,7 +118,9 @@ describe("D1 and private images", () => {
     const response = await post("login");
     expect(response.status).toBe(200);
     const cookie = response.headers.get("set-cookie")!.split(";")[0]!;
-    const request = new Request("https://shop.test/api/images/abc.webp", { headers: { cookie } });
+    const request = new Request("https://shop.test/api/images/abc.webp", {
+      headers: { cookie, ...embedded },
+    });
     expect(await isOwner(store, request)).toBe(true);
     expect((await imageResponse(request, store)).status).toBe(200);
     expect((await post("change", cookie)).status).toBe(200);
@@ -123,7 +131,7 @@ describe("D1 and private images", () => {
   it("withholds drafts, including direct image and product ID requests", async () => {
     const store = fixture();
     const { id } = await putProduct(store, item);
-    const request = new Request("https://shop.test/api/images/abc.webp");
+    const request = new Request("https://shop.test/api/images/abc.webp", { headers: embedded });
     expect((await list(store, { id })).count).toBe(0);
     expect((await dashboard(store, {})).drafts).toBe(1);
     expect((await imageResponse(request, store)).status).toBe(404);
@@ -167,5 +175,47 @@ describe("D1 and private images", () => {
       arrayBuffer: async () => new ArrayBuffer(14),
     });
     await expect(readImage(file)).rejects.toThrow(/format/);
+  });
+});
+
+import { orderNumber, setOrderNumber } from "@/lib/checkout.server";
+import { orderLink, phoneDigits } from "@/lib/whatsapp";
+describe("Shop order and image controls", () => {
+  it("keeps checkout paused until a valid shop number is saved", async () => {
+    const store = fixture();
+    expect(await orderNumber(store)).toBe("");
+    await expect(setOrderNumber(store, "https://invalid.test")).rejects.toThrow();
+    await setOrderNumber(store, "+1 (202) 555-0120");
+    expect(await orderNumber(store)).toBe("12025550120");
+    await setOrderNumber(store, "");
+    expect(await orderNumber(store)).toBe("");
+  });
+  it("encodes the order without a storefront URL and rejects invalid quantities", () => {
+    const p = { ...item, id: "77130a62-01ad-4cbb-a276-8b0933021295", name: "Panda & Co #2 🐼" };
+    expect(phoneDigits("0044 7700 900123")).toBe("447700900123");
+    expect(orderLink("", p, 1)).toBeNull();
+    expect(orderLink("12025550120", p, 100)).toBeNull();
+    const url = new URL(orderLink("12025550120", p, 3)!);
+    expect(url.origin + url.pathname).toBe("https://wa.me/12025550120");
+    expect(url.searchParams.get("text")).toContain(p.name);
+    expect(url.searchParams.get("text")).toContain("$60.00");
+    expect(url.searchParams.get("text")).not.toContain("http");
+  });
+  it("blocks offsite, direct, and original file requests even for published items", async () => {
+    const store = fixture();
+    await putProduct(store, { ...item, status: "published" });
+    const get = (path: string, headers: HeadersInit) =>
+      imageResponse(new Request("https://shop.test/api/images/" + path, { headers }), store);
+    expect((await get("abc.webp", {})).status).toBe(404);
+    expect((await get("abc.webp", { ...embedded, "Sec-Fetch-Dest": "document" })).status).toBe(404);
+    expect((await get("abc.webp", { ...embedded, "Sec-Fetch-Site": "cross-site" })).status).toBe(
+      404,
+    );
+    expect((await get("originals/abc.webp", embedded)).status).toBe(404);
+    expect((await get("originals%2Fabc.webp", embedded)).status).toBe(404);
+    expect(store.IMAGES?.get).not.toHaveBeenCalled();
+    expect((await get("abc.webp", embedded)).headers.get("Cross-Origin-Resource-Policy")).toBe(
+      "same-origin",
+    );
   });
 });

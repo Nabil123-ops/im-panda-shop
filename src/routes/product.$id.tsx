@@ -6,18 +6,16 @@ import { SaveButton, ProductCard } from "@/components/saved";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowUpRight,
   ChevronRight,
   Layers,
   Package,
   Maximize2,
-  Share2,
   ChevronsUpDown,
   ZoomIn,
   ZoomOut,
   ArrowRight,
 } from "lucide-react";
-import { toast } from "sonner";
+import { WhatsAppCheckout } from "@/components/whatsapp-checkout";
 import { StoreLayout } from "@/components/store-layout";
 import { readCatalog } from "@/lib/catalog.functions";
 import { meta, money } from "@/lib/catalog";
@@ -95,18 +93,6 @@ function ProductPage() {
   if (!p) throw notFound();
   const others = related?.products.filter((item) => item.id !== p.id).slice(0, 4) ?? [];
   const digital = p.kind === "mockups";
-  async function share() {
-    try {
-      if (navigator.share) await navigator.share({ title: document.title, url: location.href });
-      else {
-        await navigator.clipboard.writeText(location.href);
-        toast.success("Product link copied");
-      }
-    } catch (error) {
-      if (!(error instanceof Error && error.name === "AbortError"))
-        toast.error("Copy the link from your address bar to share this piece.");
-    }
-  }
   return (
     <StoreLayout>
       <div className="page-width">
@@ -144,13 +130,6 @@ function ProductPage() {
               >
                 {data.categories.find((c) => c.id === p.category_id)?.name ?? p.kind}
               </Link>
-              <button
-                className="icon-button"
-                aria-label="Share product"
-                onClick={() => void share()}
-              >
-                <Share2 />
-              </button>
               <SaveButton product={p} />
             </div>
             <h1>{p.name}</h1>
@@ -158,26 +137,15 @@ function ProductPage() {
               {money(p.price_cents)} <small>USD</small>
             </p>
             {p.description && <p className="detail-description">{p.description}</p>}
-            <div className="purchase-panel">
-              {p.checkout_url && p.checkout_url.startsWith("https://") ? (
-                <a href={p.checkout_url} className="primary-button" rel="noopener noreferrer">
-                  <span>Buy now</span>
-                  <span>
-                    {money(p.price_cents)} <ArrowUpRight size={19} />
-                  </span>
-                </a>
-              ) : (
-                <div className="unavailable">This piece isn’t available to buy yet.</div>
-              )}
-            </div>
+            <WhatsAppCheckout product={p} key={p.id} />
             <div className="delivery">
               {digital ? <Layers /> : <Package />}
               <div>
                 <h2>{digital ? "Digital mockup" : "Physical product"}</h2>
                 <p>
                   {digital
-                    ? "Review file formats, license terms and download instructions at checkout."
-                    : "Check available options, shipping and returns at checkout."}
+                    ? "Ask about file formats, usage rights and digital delivery."
+                    : "Confirm available options and shipping with our team."}
                 </p>
               </div>
             </div>
@@ -188,8 +156,8 @@ function ProductPage() {
               </summary>
               <p>
                 {digital
-                  ? "Before purchasing, check that the files work with your editing software and that the license covers your project. The checkout provider handles file delivery."
-                  : "Your checkout provider lists available destinations, shipping costs and return conditions. Check the final total before confirming your order."}
+                  ? "Before purchasing, check that the files work with your editing software and that the license covers your project. We’ll arrange delivery with you on WhatsApp."
+                  : "Send your city on WhatsApp for a delivery estimate. Ask us about returns before confirming your order."}
               </p>
             </details>
             <Link className="text-link more-kind" to="/shop" search={{ kind: p.kind }}>

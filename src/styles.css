@@ -2334,3 +2334,195 @@ em {
   background: #ffeae0;
   border-color: #ff591c;
 }
+
+/* Keep input selection, browser zoom and screen-reader navigation available. */
+body,
+body * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+select,
+[contenteditable="true"],
+[contenteditable="true"] * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+img,
+a {
+  -webkit-user-drag: none;
+}
+img {
+  pointer-events: none;
+}
+body.shop-hidden {
+  visibility: hidden;
+}
+@media print {
+  html {
+    background: white !important;
+  }
+  body {
+    display: none !important;
+  }
+  html::before {
+    display: block;
+    content: "© Im Panda Shop · Printing unavailable";
+    font: 16px sans-serif;
+  }
+}
+
+.wa-settings {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  background: linear-gradient(117deg, #f1fcf5, #ffffffdc);
+  margin: 0 0 24px;
+  padding: 24px;
+  border-color: #d3e9dc;
+}
+.wa-settings .wa-mark {
+  display: grid;
+  place-items: center;
+  color: #145d42;
+  background: #d5f5e4;
+  border-radius: 50%;
+  height: 48px;
+  width: 48px;
+  flex: none;
+}
+.wa-settings > div:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.wa-settings h2 {
+  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wa-settings h2 span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #d5f5e4;
+  color: #095f40;
+  padding: 4px 9px;
+  border-radius: 25px;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.wa-settings p,
+.wa-help {
+  font-size: 14px;
+  color: #5c6262;
+  line-height: 1.6;
+}
+.wa-settings form {
+  margin-top: 17px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.wa-settings input {
+  background: white;
+  border: 1px solid #ccd9d2;
+  border-radius: 14px;
+  min-width: 0;
+  width: 260px;
+  max-width: 100%;
+  font-size: 16px;
+  padding: 12px 15px;
+}
+.wa-settings input:focus-visible {
+  outline: 2px solid #147650;
+}
+.wa-settings .primary-button {
+  min-height: 48px;
+  padding: 12px 22px;
+  font-size: 14px;
+}
+.wa-settings [role="alert"] {
+  color: #aa331e;
+}
+.wa-count,
+.wa-count > div {
+  display: flex;
+  align-items: center;
+}
+.wa-count {
+  justify-content: space-between;
+  margin: 28px 0 15px;
+  font-size: 15px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.wa-count strong {
+  margin-left: 6px;
+  font-size: 19px;
+}
+.wa-count > div {
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: #fff9;
+}
+.wa-count button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.wa-count button:enabled:hover {
+  background: #f3efe9;
+}
+.wa-count output {
+  min-width: 26px;
+  text-align: center;
+  font-weight: 650;
+}
+.wa-count button:disabled,
+.wa-settings button:disabled {
+  opacity: 0.48;
+}
+.detail-copy .wa-order {
+  margin-top: 0;
+  background: #106244;
+  color: white;
+}
+.detail-copy .wa-order:hover {
+  background: #094933;
+}
+.wa-help {
+  margin-top: 14px;
+}
+@media (max-width: 650px) {
+  .wa-settings {
+    padding: 18px;
+    gap: 10px;
+  }
+  .wa-settings .wa-mark {
+    display: none;
+  }
+  .wa-settings input {
+    width: 100%;
+  }
+  .wa-settings h2 {
+    font-size: 20px;
+  }
+  .wa-settings form {
+    gap: 10px;
+  }
+  .detail-copy .wa-order {
+    font-size: 15px;
+    padding: 16px 20px;
+  }
+  .wa-help {
+    font-size: 13px;
+  }
+}

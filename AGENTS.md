@@ -33,4 +33,5 @@ use the editor.
 - Use TanStack file routes for the storefront and the /admin layout; keep reusable editors outside routes so routing stays unambiguous.
 - Catalog data lives in Lovable Cloud with RLS; roles live separately in user_roles, and every administration server function verifies the signed-in user's admin role.
 - Product images use a private storage bucket; only admins manage files, and public catalog responses sign images only for explicitly published products.
-- Checkout uses owner-supplied HTTPS payment links; do not imply in-app payments or digital fulfillment without a configured provider.
+- Production uses Cloudflare D1 and private R2. Only watermarked previews should be published. Keep originals under the private originals/ prefix.
+- Orders use the owner-configured WhatsApp business number. The shopper reviews and sends the message. No in-app payment or automatic fulfillment.

@@ -1,3 +1,4 @@
+import { ContentGuard } from "@/components/content-guard";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -129,6 +130,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <ContentGuard />
         {children}
         <Scripts />
       </body>

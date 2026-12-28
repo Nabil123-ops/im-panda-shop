@@ -1,3 +1,4 @@
+import { CheckoutSettings } from "@/components/whatsapp-checkout";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -39,6 +40,7 @@ function Overview() {
           Manage products
         </Link>
       </div>
+      <CheckoutSettings />
       {query.isPending ? (
         <div className="loading-box">Loading your collection…</div>
       ) : query.isError ? (
