@@ -2358,8 +2358,24 @@ a {
 img {
   pointer-events: none;
 }
-body.shop-hidden {
-  visibility: hidden;
+/* Opaque and immediate, including over the zoom viewer and editor portals.
+   Keep the page mounted so returning doesn't discard form input. */
+body.shop-hidden::after {
+  content: "Im Panda Shop  ·  Privacy mode";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  background: #fff8f3;
+  color: #282224;
+  font:
+    650 16px/1.4 "DM Sans",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+  pointer-events: auto;
+  cursor: default;
 }
 @media print {
   html {
